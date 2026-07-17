@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spaceforge Tycoon — Mashtor N vs Lord Y</title>
+<style>
+  :root {
+    --bg: #05070f;
+    --panel: #0d1220;
+    --panel2: #131a2e;
+    --border: #263355;
+    --text: #d7e0f4;
+    --dim: #8493b8;
+    --accent: #ffb347;
+    --accent2: #5ec8ff;
+    --good: #5eff9a;
+    --bad: #ff5e6c;
+    --mashtor: #ff8c42;
+    --lordy: #a06bff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #1a1000; border-color: var(--accent); font-weight: bold; }
+  button.primary:hover:not(:disabled) { background: #ffc670; color: #1a1000; }
+  button.danger { border-color: var(--bad); color: var(--bad); }
+  select, input[type=number] {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  /* ---------- Title / character select ---------- */
+  #titleScreen {
+    position: fixed; inset: 0; z-index: 100;
+    background: radial-gradient(ellipse at 50% 30%, #101a38 0%, #05070f 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px; text-align: center; padding: 20px;
+  }
+  #titleScreen h1 {
+    font-size: 52px; letter-spacing: 4px; color: var(--accent);
+    text-shadow: 0 0 30px rgba(255,179,71,0.4);
+  }
+  #titleScreen h2 { font-size: 16px; color: var(--dim); font-weight: normal; max-width: 640px; line-height: 1.6; }
+  .charRow { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+  .charCard {
+    width: 300px; background: var(--panel); border: 2px solid var(--border);
+    border-radius: 14px; padding: 24px; cursor: pointer; transition: transform .15s, border-color .15s;
+    text-align: left;
+  }
+  .charCard:hover { transform: translateY(-6px); }
+  .charCard.mashtor:hover { border-color: var(--mashtor); }
+  .charCard.lordy:hover { border-color: var(--lordy); }
+  .charCard .portrait { font-size: 64px; text-align: center; margin-bottom: 12px; }
+  .charCard h3 { font-size: 22px; margin-bottom: 6px; }
+  .charCard.mashtor h3 { color: var(--mashtor); }
+  .charCard.lordy h3 { color: var(--lordy); }
+  .charCard p { font-size: 13px; color: var(--dim); line-height: 1.5; }
+  .charCard .perk { margin-top: 10px; font-size: 12px; color: var(--good); }
+
+  /* ---------- Main layout ---------- */
+  #game { display: none; height: 100vh; flex-direction: column; }
+  #topBar {
+    display: flex; align-items: center; gap: 18px; padding: 8px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  #topBar .stat { font-size: 13px; color: var(--dim); }
+  #topBar .stat b { color: var(--text); font-size: 15px; }
+  #topBar .stat b.cash-good { color: var(--good); }
+  #topBar .stat b.cash-bad { color: var(--bad); }
+  #speedCtrl { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  #speedCtrl button.active { border-color: var(--accent); color: var(--accent); }
+
+  #main { display: flex; flex: 1; min-height: 0; }
+  #left { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #mapWrap { flex: 1; position: relative; min-height: 0; }
+  #map { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #mapHint {
+    position: absolute; bottom: 10px; left: 12px; font-size: 12px; color: var(--dim);
+    background: rgba(5,7,15,0.7); padding: 4px 10px; border-radius: 6px; pointer-events: none;
+  }
+  #newsBar {
+    height: 150px; background: var(--panel); border-top: 1px solid var(--border);
+    overflow-y: auto; padding: 8px 14px; font-size: 12px;
+  }
+  #newsBar .news { padding: 2px 0; color: var(--dim); }
+  #newsBar .news b { color: var(--accent2); }
+  #newsBar .news.good { color: var(--good); }
+  #newsBar .news.bad { color: var(--bad); }
+
+  #right {
+    width: 460px; background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  #tabs { display: flex; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  #tabs button {
+    flex: 1; border: none; border-radius: 0; background: transparent; padding: 10px 4px;
+    font-size: 12px; color: var(--dim); border-bottom: 2px solid transparent;
+  }
+  #tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  #tabContent { flex: 1; overflow-y: auto; padding: 14px; }
+  .card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; margin-bottom: 10px; font-size: 13px;
+  }
+  .card h4 { font-size: 14px; margin-bottom: 6px; color: var(--accent2); }
+  .card .row { display: flex; justify-content: space-between; padding: 2px 0; color: var(--dim); }
+  .card .row span:last-child { color: var(--text); }
+  .card .actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .bar { height: 6px; background: #1a2340; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: var(--good); }
+  .bar i.warn { background: var(--accent); }
+  .bar i.crit { background: var(--bad); }
+  .muted { color: var(--dim); font-size: 12px; }
+  .sectionTitle { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 8px; }
+  .formRow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; font-size: 13px; }
+  .formRow label { color: var(--dim); min-width: 70px; }
+
+  /* ---------- Modal / end screen ---------- */
+  #endScreen {
+    position: fixed; inset: 0; z-index: 200; display: none;
+    background: rgba(5,7,15,0.92);
+    flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center;
+  }
+  #endScreen h1 { font-size: 44px; }
+  #endScreen p { color: var(--dim); max-width: 500px; line-height: 1.6; }
+
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; }
+  .pill.mashtor { background: rgba(255,140,66,0.15); color: var(--mashtor); }
+  .pill.lordy { background: rgba(160,107,255,0.15); color: var(--lordy); }
+</style>
+</head>
+<body>
+
+<!-- ============ TITLE SCREEN ============ -->
+<div id="titleScreen">
+  <h1>🚀 SPACEFORGE TYCOON</h1>
+  <h2>The year is 2347. Two rival magnates battle for control of the interplanetary passenger trade.
+      Buy spaceships, open routes between the worlds, undercut your rival — or sabotage them.
+      First tycoon to a net worth of <b style="color:var(--accent)">5,000,000 ₡</b> wins the galaxy.
+      Choose your tycoon:</h2>
+  <div class="charRow">
+    <div class="charCard mashtor" onclick="startGame('mashtor')">
+      <div class="portrait">🧑‍🔧</div>
+      <h3>Mashtor N</h3>
+      <p>A brilliant, oil-stained engineer who clawed up from the scrapyards of Mars.
+         Nobody keeps a fleet flying on fumes and duct tape like Mashtor.</p>
+      <div class="perk">✦ Perk: repairs & maintenance cost 25% less</div>
+    </div>
+    <div class="charCard lordy" onclick="startGame('lordy')">
+      <div class="portrait">🎩</div>
+      <h3>Lord Y</h3>
+      <p>A mysterious aristocrat of old Lunar money. His name opens doors — and his
+         lawyers close them behind him. Passengers pay a premium to fly in style.</p>
+      <div class="perk">✦ Perk: passengers accept 15% higher ticket prices</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ END SCREEN ============ -->
+<div id="endScreen">
+  <h1 id="endTitle"></h1>
+  <p id="endText"></p>
+  <button class="primary" onclick="location.reload()">Play Again</button>
+</div>
+
+<!-- ============ GAME ============ -->
+<div id="game">
+  <div id="topBar">
+    <div class="stat">DAY <b id="uiDay">1</b></div>
+    <div class="stat"><span id="uiName"></span>: <b id="uiCash" class="cash-good">0 ₡</b></div>
+    <div class="stat">Net worth <b id="uiWorth">0 ₡</b></div>
+    <div class="stat">Fuel <b id="uiFuel">3.0 ₡</b>/u</div>
+    <div class="stat">Reputation <b id="uiRep">50</b></div>
+    <div class="stat"><span id="uiRivalName"></span> worth <b id="uiRivalWorth">0 ₡</b></div>
+    <div id="speedCtrl">
+      <button id="spd0" onclick="setSpeed(0)">⏸</button>
+      <button id="spd1" class="active" onclick="setSpeed(1)">▶</button>
+      <button id="spd2" onclick="setSpeed(2)">▶▶</button>
+      <button id="spd3" onclick="setSpeed(3)">▶▶▶</button>
+    </div>
+  </div>
+  <div id="main">
+    <div id="left">
+      <div id="mapWrap">
+        <canvas id="map"></canvas>
+        <div id="mapHint">Click two planets to open a route · orange = you, purple/orange = rival</div>
+      </div>
+      <div id="newsBar"></div>
+    </div>
+    <div id="right">
+      <div id="tabs">
+        <button data-tab="fleet" class="active" onclick="showTab('fleet')">🛸 Fleet</button>
+        <button data-tab="routes" onclick="showTab('routes')">🗺 Routes</button>
+        <button data-tab="shipyard" onclick="showTab('shipyard')">🏗 Shipyard</button>
+        <button data-tab="contracts" onclick="showTab('contracts')">📜 Contracts</button>
+        <button data-tab="bank" onclick="showTab('bank')">🏦 Bank</button>
+        <button data-tab="rival" onclick="showTab('rival')">😈 Rival</button>
+      </div>
+      <div id="tabContent"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================
+   STATIC DATA
+===================================================== */
+const CHARACTERS = {
+  mashtor: {
+    id: "mashtor", name: "Mashtor N", icon: "🧑‍🔧", color: "#ff8c42",
+    line: "Mashtor Nebula Lines",
+    repairDiscount: 0.75, fareBonus: 1.0,
+    taunts: [
+      "Mashtor N grins: 'I've fixed toasters scarier than your fleet.'",
+      "Mashtor N: 'Duct tape and dreams beat old money every time.'",
+      "Mashtor N wipes oil off a wrench and smiles at you meaningfully.",
+    ],
+  },
+  lordy: {
+    id: "lordy", name: "Lord Y", icon: "🎩", color: "#a06bff",
+    line: "Y Celestial Voyages",
+    repairDiscount: 1.0, fareBonus: 1.15,
+    taunts: [
+      "Lord Y sniffs: 'How quaint. A competitor.'",
+      "Lord Y: 'My lawyers send their regards.'",
+      "Lord Y raises a glass of Europan champagne in your direction.",
+    ],
+  },
+};
+
+const PLANETS = [
+  { id: 0, name: "Terra Nova",     x: 0.15, y: 0.55, pop: 10, color: "#4fa3ff", r: 16, icon: "🌍" },
+  { id: 1, name: "Luna Port",      x: 0.24, y: 0.38, pop: 6,  color: "#c9ccd4", r: 9,  icon: "🌑" },
+  { id: 2, name: "Mars Prime",     x: 0.42, y: 0.62, pop: 8,  color: "#ff6b4a", r: 12, icon: "🔴" },
+  { id: 3, name: "Ceres Yard",     x: 0.52, y: 0.30, pop: 4,  color: "#a8956b", r: 8,  icon: "🪨" },
+  { id: 4, name: "Europa Station", x: 0.66, y: 0.70, pop: 5,  color: "#8fd4d9", r: 10, icon: "🧊" },
+  { id: 5, name: "Titan Hub",      x: 0.78, y: 0.42, pop: 7,  color: "#e8b34b", r: 12, icon: "🟠" },
+  { id: 6, name: "Vega Outpost",   x: 0.90, y: 0.66, pop: 3,  color: "#7dff9e", r: 8,  icon: "🛰" },
+  { id: 7, name: "Nyx Anchorage",  x: 0.88, y: 0.18, pop: 5,  color: "#b07dff", r: 9,  icon: "🌌" },
+];
+
+const SHIP_MODELS = [
+  { id: "comet",     name: "Comet Runner",   pax: 40,  speed: 10, fuelBurn: 6,  price: 180000,  upkeep: 1500, desc: "Cheap, cheerful, slightly flammable." },
+  { id: "ferry",     name: "Star Ferry",     pax: 80,  speed: 8,  fuelBurn: 10, price: 340000,  upkeep: 2600, desc: "The workhorse of the inner worlds." },
+  { id: "clipper",   name: "Void Clipper",   pax: 60,  speed: 16, fuelBurn: 12, price: 520000,  upkeep: 3400, desc: "Fast. Very fast. Ask about the warranty." },
+  { id: "cruiser",   name: "Nebula Cruiser", pax: 140, speed: 9,  fuelBurn: 16, price: 780000,  upkeep: 5200, desc: "Luxury liner with a real swimming pool." },
+  { id: "leviathan", name: "Leviathan X",    pax: 240, speed: 11, fuelBurn: 24, price: 1400000, upkeep: 9000, desc: "A small city with engines." },
+];
+
+const SHIP_NAMES = [
+  "Stardust", "Iron Comet", "Rustbucket II", "Aurora", "Black Swan", "Pale Horizon",
+  "Gilded Falcon", "Nova Whisper", "Old Reliable", "Second Mortgage", "Wanderer",
+  "Empress of Nyx", "Bold Venture", "Last Chance", "Solar Sailor", "Moonshadow",
+];
+
+const START_CASH = 500000;
+const WIN_WORTH = 5000000;
+const MAX_LOAN = 600000;
+const LOAN_RATE = 0.001;         // daily interest
+const BANKRUPT_LIMIT = -50000;
+const TICKS_MS = [0, 2200, 1100, 450]; // ms per day at each speed
+
+/* =====================================================
+   GAME STATE
+===================================================== */
+let G = null;        // full game state
+let speed = 1;
+let tickTimer = null;
+let selectedPlanet = null;   // for map route creation
+let shipNameIdx = 0;
+let anim = 0;
+
+function newCompany(charId, isAI) {
+  return {
+    charId, isAI,
+    cash: START_CASH,
+    loan: 0,
+    rep: 50,
+    ships: [],       // {id, model, name, condition, routeId, charter}
+    routes: [],      // {id, a, b, price}
+    daysInRed: 0,
+    incomeToday: 0,
+    expensesToday: 0,
+  };
+}
+
+let shipUid = 1, routeUid = 1, contractUid = 1;
+
+function startGame(charId) {
+  const rivalId = charId === "mashtor" ? "lordy" : "mashtor";
+  G = {
+    day: 1,
+    fuelPrice: 3.0,
+    player: newCompany(charId, false),
+    rival: newCompany(rivalId, true),
+    contracts: [],   // {id, from, to, pax, reward, daysLeft}
+    news: [],
+  };
+  document.getElementById("titleScreen").style.display = "none";
+  document.getElementById("game").style.display = "flex";
+  document.getElementById("uiName").textContent = CHARACTERS[charId].line;
+  document.getElementById("uiRivalName").textContent = CHARACTERS[rivalId].name;
+  news(`Welcome, <b>${CHARACTERS[charId].name}</b>! ${CHARACTERS[charId].line} is open for business with ${fmt(START_CASH)}.`);
+  news(CHARACTERS[rivalId].taunts[0], "bad");
+  spawnContract(); spawnContract();
+  resizeMap();
+  showTab("shipyard");
+  setSpeed(1);
+  requestAnimationFrame(drawLoop);
+  refreshUI();
+}
+
+/* =====================================================
+   HELPERS
+===================================================== */
+function fmt(n) { return Math.round(n).toLocaleString("en-US") + " ₡"; }
+function planet(id) { return PLANETS[id]; }
+function distAU(a, b) {
+  const pa = planet(a), pb = planet(b);
+  const dx = (pa.x - pb.x) * 20, dy = (pa.y - pb.y) * 12;
+  return Math.max(1, Math.sqrt(dx * dx + dy * dy));
+}
+function baseFare(a, b) { return Math.round(40 + 22 * distAU(a, b)); }
+function char(co) { return CHARACTERS[co.charId]; }
+function netWorth(co) {
+  let v = co.cash - co.loan;
+  for (const s of co.ships) v += s.model.price * 0.6 * (s.condition / 100);
+  return v;
+}
+function news(html, cls = "") {
+  G.news.push({ day: G.day, html, cls });
+  const bar = document.getElementById("newsBar");
+  const div = document.createElement("div");
+  div.className = "news " + cls;
+  div.innerHTML = `<b>Day ${G.day}</b> — ${html}`;
+  bar.prepend(div);
+  while (bar.children.length > 80) bar.removeChild(bar.lastChild);
+}
+function nextShipName() {
+  const n = SHIP_NAMES[shipNameIdx % SHIP_NAMES.length];
+  const suffix = shipNameIdx >= SHIP_NAMES.length ? " " + (Math.floor(shipNameIdx / SHIP_NAMES.length) + 1) : "";
+  shipNameIdx++;
+  return n + suffix;
+}
+
+/* =====================================================
+   ECONOMY SIMULATION
+===================================================== */
+function routeDemand(a, b) {
+  return 14 * Math.sqrt(planet(a).pop * planet(b).pop);
+}
+
+// ships assigned to a route for a company
+function routeShips(co, routeId) { return co.ships.filter(s => s.routeId === routeId && !s.charter); }
+
+function routeCapacityPerDay(co, route) {
+  let cap = 0;
+  for (const s of routeShips(co, route.id)) {
+    if (s.condition <= 0) continue;
+    const trips = s.model.speed / (2 * distAU(route.a, route.b));
+    cap += s.model.pax * trips;
+  }
+  return cap;
+}
+
+function findRoute(co, a, b) {
+  return co.routes.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+}
+
+function simulateDay(co, rival) {
+  co.incomeToday = 0;
+  co.expensesToday = 0;
+  const c = char(co);
+
+  for (const route of co.routes) {
+    const ships = routeShips(co, route.id);
+    if (!ships.length) continue;
+    const fare = baseFare(route.a, route.b);
+    const effFare = fare * c.fareBonus;
+    const priceFactor = Math.min(2, Math.max(0.15, Math.pow(effFare / route.price, 1.4)));
+    let demand = routeDemand(route.a, route.b) * priceFactor * (0.75 + co.rep / 200);
+
+    // competition: rival serving same pair splits demand by capacity
+    const rivalRoute = findRoute(rival, route.a, route.b);
+    if (rivalRoute && routeShips(rival, rivalRoute.id).length) {
+      const myCap = routeCapacityPerDay(co, route);
+      const theirCap = routeCapacityPerDay(rival, rivalRoute);
+      demand *= myCap / Math.max(1, myCap + theirCap);
+    }
+
+    const capacity = routeCapacityPerDay(co, route);
+    const carried = Math.min(capacity, demand);
+    const revenue = carried * route.price;
+    route.lastCarried = Math.round(carried);
+    route.lastRevenue = Math.round(revenue);
+    co.cash += revenue;
+    co.incomeToday += revenue;
+
+    // fuel + wear per ship flying this route
+    for (const s of ships) {
+      if (s.condition <= 0) continue;
+      const d = distAU(route.a, route.b);
+      const trips = s.model.speed / (2 * d);
+      const fuelCost = trips * 2 * d * s.model.fuelBurn * G.fuelPrice;
+      co.cash -= fuelCost;
+      co.expensesToday += fuelCost;
+      s.condition -= 0.6 + Math.random() * 0.8;
+      if (s.condition < 25 && Math.random() < 0.06) {
+        s.condition = Math.max(0, s.condition - 25);
+        if (!co.isAI) news(`⚠️ <b>${s.name}</b> suffered an engine failure! Condition critical.`, "bad");
+      }
+      s.condition = Math.max(0, s.condition);
+    }
+  }
+
+  // upkeep for all ships
+  for (const s of co.ships) {
+    co.cash -= s.model.upkeep;
+    co.expensesToday += s.model.upkeep;
+    // charter progress
+    if (s.charter) {
+      s.charter.daysLeft--;
+      if (s.charter.daysLeft <= 0) {
+        co.cash += s.charter.reward;
+        co.incomeToday += s.charter.reward;
+        if (!co.isAI) news(`📜 <b>${s.name}</b> completed the charter to ${planet(s.charter.to).name}. Earned ${fmt(s.charter.reward)}!`, "good");
+        s.charter = null;
+      }
+    }
+  }
+
+  // loan interest
+  if (co.loan > 0) {
+    const interest = co.loan * LOAN_RATE;
+    co.cash -= interest;
+    co.expensesToday += interest;
+  }
+
+  // reputation drifts with service quality
+  const avgCond = co.ships.length ? co.ships.reduce((t, s) => t + s.condition, 0) / co.ships.length : 50;
+  co.rep += (avgCond - 50) * 0.01;
+  co.rep = Math.min(100, Math.max(0, co.rep));
+
+  co.daysInRed = co.cash < BANKRUPT_LIMIT ? co.daysInRed + 1 : 0;
+}
+
+/* =====================================================
+   CONTRACTS
+===================================================== */
+function spawnContract() {
+  const a = Math.floor(Math.random() * PLANETS.length);
+  let b = Math.floor(Math.random() * PLANETS.length);
+  if (b === a) b = (b + 1) % PLANETS.length;
+  const pax = 20 + Math.floor(Math.random() * 120);
+  const d = distAU(a, b);
+  const reward = Math.round((pax * baseFare(a, b) * 2.2 + d * 3000) / 1000) * 1000;
+  const days = Math.max(2, Math.ceil(d / 6) + 1);
+  G.contracts.push({ id: contractUid++, from: a, to: b, pax, reward, days, expires: 4 });
+}
+
+function acceptContract(contractId, shipId) {
+  const con = G.contracts.find(c => c.id === contractId);
+  const ship = G.player.ships.find(s => s.id === shipId);
+  if (!con || !ship || ship.charter) return;
+  if (ship.model.pax < con.pax) { news(`That ship is too small for ${con.pax} passengers.`, "bad"); return; }
+  ship.charter = { to: con.to, reward: con.reward, daysLeft: con.days };
+  ship.routeId = null;
+  G.contracts = G.contracts.filter(c => c.id !== contractId);
+  news(`📜 <b>${ship.name}</b> departs on charter: ${con.pax} passengers to ${planet(con.to).name} (${con.days} days, ${fmt(con.reward)}).`);
+  refreshUI();
+}
+
+/* =====================================================
+   RIVAL AI
+===================================================== */
+function aiTurn(co, opponent) {
+  // 1. buy a ship if flush
+  const affordable = SHIP_MODELS.filter(m => m.price * 1.25 < co.cash);
+  if (affordable.length && co.ships.length < 8 && Math.random() < 0.5) {
+    const m = affordable[affordable.length - 1];
+    co.cash -= m.price;
+    co.ships.push({ id: shipUid++, model: m, name: nextShipName(), condition: 100, routeId: null, charter: null });
+    news(`${char(co).icon} <b>${char(co).name}</b> just bought a ${m.name}!`, "bad");
+  }
+
+  // 2. open a route for any idle ship: pick best demand pair
+  for (const s of co.ships) {
+    if (s.routeId !== null || s.charter || s.condition <= 5) continue;
+    let best = null, bestScore = -1;
+    for (let a = 0; a < PLANETS.length; a++) {
+      for (let b = a + 1; b < PLANETS.length; b++) {
+        const existing = findRoute(co, a, b);
+        const contested = findRoute(opponent, a, b);
+        let score = routeDemand(a, b) / (existing ? routeCapacityPerDay(co, existing) + 40 : 40);
+        if (contested) score *= 0.55;
+        if (score > bestScore) { bestScore = score; best = { a, b, existing }; }
+      }
+    }
+    if (best) {
+      let route = best.existing;
+      if (!route) {
+        route = { id: routeUid++, a: best.a, b: best.b, price: Math.round(baseFare(best.a, best.b) * 1.05) };
+        co.routes.push(route);
+        news(`${char(co).icon} ${char(co).name} opened a route: <b>${planet(best.a).name} ↔ ${planet(best.b).name}</b>.`, "bad");
+      }
+      s.routeId = route.id;
+    }
+  }
+
+  // 3. repair worn ships
+  for (const s of co.ships) {
+    if (s.condition < 40 && co.cash > 120000) {
+      const cost = (100 - s.condition) * 800 * char(co).repairDiscount;
+      co.cash -= cost;
+      s.condition = 100;
+    }
+  }
+
+  // 4. repay or take loan
+  if (co.cash < 40000 && co.loan < MAX_LOAN) {
+    const amt = Math.min(200000, MAX_LOAN - co.loan);
+    co.loan += amt; co.cash += amt;
+  } else if (co.cash > 600000 && co.loan > 0) {
+    const amt = Math.min(co.loan, co.cash - 400000);
+    co.loan -= amt; co.cash -= amt;
+  }
+
+  // 5. occasional sabotage attempt on the player
+  if (Math.random() < 0.015 && co.cash > 150000 && opponent.ships.length) {
+    const target = opponent.ships[Math.floor(Math.random() * opponent.ships.length)];
+    co.cash -= 25000;
+    if (Math.random() < 0.5) {
+      target.condition = Math.max(5, target.condition - 35);
+      news(`💥 Saboteurs damaged <b>${target.name}</b>! You suspect ${char(co).name}...`, "bad");
+    } else {
+      co.cash -= 60000;
+      co.rep -= 5;
+      news(`🚨 ${char(co).name}'s saboteur was caught tampering with <b>${target.name}</b> and fined!`, "good");
+    }
+  }
+
+  // 6. taunt occasionally
+  if (Math.random() < 0.02) news(char(co).taunts[Math.floor(Math.random() * char(co).taunts.length)]);
+}
+
+/* =====================================================
+   DAY TICK
+===================================================== */
+function tick() {
+  if (!G) return;
+  G.day++;
+
+  // fuel price random walk
+  G.fuelPrice = Math.min(6, Math.max(1.2, G.fuelPrice + (Math.random() - 0.5) * 0.4));
+
+  simulateDay(G.player, G.rival);
+  simulateDay(G.rival, G.player);
+  aiTurn(G.rival, G.player);
+
+  // contracts lifecycle
+  for (const c of G.contracts) c.expires--;
+  G.contracts = G.contracts.filter(c => c.expires > 0);
+  if (Math.random() < 0.3 && G.contracts.length < 4) spawnContract();
+
+  // random events
+  if (Math.random() < 0.02) {
+    G.fuelPrice = Math.min(6, G.fuelPrice + 1.2);
+    news("☀️ Solar flare disrupts refineries — fuel prices spike!", "bad");
+  }
+  if (Math.random() < 0.015) {
+    const bonus = 30000 + Math.floor(Math.random() * 40000);
+    G.player.cash += bonus;
+    news(`🎉 The Galactic Tourism Board awards you a subsidy of ${fmt(bonus)}!`, "good");
+  }
+
+  // win / lose
+  const pw = netWorth(G.player), rw = netWorth(G.rival);
+  if (pw >= WIN_WORTH) return endGame(true, `Your net worth reached ${fmt(pw)}. The spacelanes belong to ${char(G.player).name}!`);
+  if (rw >= WIN_WORTH) return endGame(false, `${char(G.rival).name} reached ${fmt(rw)} first. The galaxy toasts your rival.`);
+  if (G.player.daysInRed >= 7) return endGame(false, "Your creditors seized the fleet. Bankruptcy!");
+  if (G.rival.daysInRed >= 7) return endGame(true, `${char(G.rival).name} went bankrupt! The spacelanes are yours.`);
+
+  refreshUI();
+}
+
+function setSpeed(s) {
+  speed = s;
+  for (let i = 0; i <= 3; i++) document.getElementById("spd" + i).classList.toggle("active", i === s);
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = null;
+  if (s > 0 && G) tickTimer = setInterval(tick, TICKS_MS[s]);
+}
+
+function endGame(won, text) {
+  setSpeed(0);
+  const e = document.getElementById("endScreen");
+  document.getElementById("endTitle").textContent = won ? "🏆 VICTORY!" : "💀 DEFEAT";
+  document.getElementById("endTitle").style.color = won ? "var(--good)" : "var(--bad)";
+  document.getElementById("endText").innerHTML = text + `<br><br>You survived ${G.day} days.`;
+  e.style.display = "flex";
+}
+
+/* =====================================================
+   PLAYER ACTIONS
+===================================================== */
+function buyShip(modelId) {
+  const m = SHIP_MODELS.find(x => x.id === modelId);
+  if (G.player.cash < m.price) { news("Not enough credits for that ship.", "bad"); return; }
+  G.player.cash -= m.price;
+  const ship = { id: shipUid++, model: m, name: nextShipName(), condition: 100, routeId: null, charter: null };
+  G.player.ships.push(ship);
+  news(`🛸 You bought a <b>${m.name}</b> and christened it <b>${ship.name}</b>.`, "good");
+  refreshUI();
+}
+
+function sellShip(shipId) {
+  const i = G.player.ships.findIndex(s => s.id === shipId);
+  if (i < 0) return;
+  const s = G.player.ships[i];
+  const value = Math.round(s.model.price * 0.55 * (s.condition / 100));
+  G.player.cash += value;
+  G.player.ships.splice(i, 1);
+  news(`Sold <b>${s.name}</b> for ${fmt(value)}.`);
+  refreshUI();
+}
+
+function repairShip(shipId) {
+  const s = G.player.ships.find(x => x.id === shipId);
+  if (!s) return;
+  const cost = Math.round((100 - s.condition) * 800 * char(G.player).repairDiscount);
+  if (G.player.cash < cost) { news("Can't afford the repair.", "bad"); return; }
+  G.player.cash -= cost;
+  s.condition = 100;
+  news(`🔧 <b>${s.name}</b> repaired for ${fmt(cost)}.`);
+  refreshUI();
+}
+
+function assignShip(shipId, routeId) {
+  const s = G.player.ships.find(x => x.id === shipId);
+  if (!s || s.charter) return;
+  s.routeId = routeId === "" ? null : Number(routeId);
+  refreshUI();
+}
+
+function openRoute(a, b) {
+  if (findRoute(G.player, a, b)) { news("You already operate that route.", "bad"); return; }
+  const r = { id: routeUid++, a, b, price: baseFare(a, b) };
+  G.player.routes.push(r);
+  news(`🗺 New route opened: <b>${planet(a).name} ↔ ${planet(b).name}</b> (base fare ${fmt(r.price)}). Assign a ship!`, "good");
+  showTab("routes");
+  refreshUI();
+}
+
+function closeRoute(routeId) {
+  G.player.routes = G.player.routes.filter(r => r.id !== routeId);
+  for (const s of G.player.ships) if (s.routeId === routeId) s.routeId = null;
+  refreshUI();
+}
+
+function setRoutePrice(routeId, val) {
+  const r = G.player.routes.find(x => x.id === routeId);
+  if (r) r.price = Math.max(1, Number(val) || 1);
+}
+
+function takeLoan(amt) {
+  amt = Math.min(amt, MAX_LOAN - G.player.loan);
+  if (amt <= 0) { news("The bank refuses to extend more credit.", "bad"); return; }
+  G.player.loan += amt;
+  G.player.cash += amt;
+  news(`🏦 Borrowed ${fmt(amt)}. The Bank of Ceres thanks you for your continued interest payments.`);
+  refreshUI();
+}
+
+function repayLoan(amt) {
+  amt = Math.min(amt, G.player.loan, G.player.cash);
+  if (amt <= 0) return;
+  G.player.loan -= amt;
+  G.player.cash -= amt;
+  news(`🏦 Repaid ${fmt(amt)} of your loan.`);
+  refreshUI();
+}
+
+function sabotage() {
+  const cost = 30000;
+  if (G.player.cash < cost) { news("Sabotage isn't cheap. You need 30,000 ₡.", "bad"); return; }
+  if (!G.rival.ships.length) { news("The rival has no ships to sabotage.", "bad"); return; }
+  G.player.cash -= cost;
+  const target = G.rival.ships[Math.floor(Math.random() * G.rival.ships.length)];
+  if (Math.random() < 0.55) {
+    target.condition = Math.max(5, target.condition - 40);
+    news(`💥 Your saboteur crippled ${char(G.rival).name}'s <b>${target.name}</b>! Nobody saw a thing.`, "good");
+  } else {
+    const fine = 80000;
+    G.player.cash -= fine;
+    G.player.rep = Math.max(0, G.player.rep - 8);
+    news(`🚨 Your saboteur was caught red-handed! Fined ${fmt(fine)} and your reputation suffers.`, "bad");
+  }
+  refreshUI();
+}
+
+/* =====================================================
+   UI — TABS
+===================================================== */
+let activeTab = "fleet";
+function showTab(t) {
+  activeTab = t;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  renderTab();
+}
+
+function condBar(c) {
+  const cls = c > 60 ? "" : c > 30 ? "warn" : "crit";
+  return `<div class="bar"><i class="${cls}" style="width:${c}%"></i></div>`;
+}
+
+function renderTab() {
+  const el = document.getElementById("tabContent");
+  const P = G.player;
+  let h = "";
+
+  if (activeTab === "fleet") {
+    if (!P.ships.length) h = `<div class="muted">No ships yet. Visit the 🏗 Shipyard to buy your first spaceship.</div>`;
+    for (const s of P.ships) {
+      const route = P.routes.find(r => r.id === s.routeId);
+      const status = s.charter
+        ? `On charter to ${planet(s.charter.to).name} — ${s.charter.daysLeft} day(s) left`
+        : route ? `Flying ${planet(route.a).name} ↔ ${planet(route.b).name}` : "Idle at spaceport";
+      const repairCost = Math.round((100 - s.condition) * 800 * char(P).repairDiscount);
+      const options = ['<option value="">— idle —</option>']
+        .concat(P.routes.map(r =>
+          `<option value="${r.id}" ${r.id === s.routeId ? "selected" : ""}>${planet(r.a).name} ↔ ${planet(r.b).name}</option>`)).join("");
+      h += `<div class="card">
+        <h4>🛸 ${s.name} <span class="muted">(${s.model.name})</span></h4>
+        <div class="row"><span>Status</span><span>${status}</span></div>
+        <div class="row"><span>Capacity</span><span>${s.model.pax} pax · ${s.model.speed} AU/day</span></div>
+        <div class="row"><span>Condition</span><span>${Math.round(s.condition)}%</span></div>
+        ${condBar(s.condition)}
+        <div class="actions">
+          ${s.charter ? "" : `<select onchange="assignShip(${s.id}, this.value)">${options}</select>`}
+          <button onclick="repairShip(${s.id})" ${s.condition > 95 || repairCost > P.cash ? "disabled" : ""}>🔧 Repair ${fmt(repairCost)}</button>
+          <button class="danger" onclick="sellShip(${s.id})" ${s.charter ? "disabled" : ""}>Sell</button>
+        </div>
+      </div>`;
+    }
+  }
+
+  else if (activeTab === "routes") {
+    h += `<div class="muted" style="margin-bottom:10px">Open new routes by clicking two planets on the map. Set your ticket price below the base fare to attract more passengers.</div>`;
+    if (!P.routes.length) h += `<div class="muted">No routes yet.</div>`;
+    for (const r of P.routes) {
+      const fare = baseFare(r.a, r.b);
+      const ships = routeShips(P, r.id).length;
+      const contested = findRoute(G.rival, r.a, r.b) ? `<span class="pill ${G.rival.charId}">contested by ${char(G.rival).name}</span>` : "";
+      h += `<div class="card">
+        <h4>${planet(r.a).icon} ${planet(r.a).name} ↔ ${planet(r.b).icon} ${planet(r.b).name} ${contested}</h4>
+        <div class="row"><span>Distance</span><span>${distAU(r.a, r.b).toFixed(1)} AU · base fare ${fmt(fare)}</span></div>
+        <div class="row"><span>Ships assigned</span><span>${ships}</span></div>
+        <div class="row"><span>Yesterday</span><span>${r.lastCarried || 0} pax · ${fmt(r.lastRevenue || 0)}</span></div>
+        <div class="formRow" style="margin-top:8px">
+          <label>Ticket ₡</label>
+          <input type="number" min="1" value="${r.price}" style="width:90px" onchange="setRoutePrice(${r.id}, this.value)">
+          <button class="danger" onclick="closeRoute(${r.id})">Close route</button>
+        </div>
+      </div>`;
+    }
+  }
+
+  else if (activeTab === "shipyard") {
+    h += `<div class="muted" style="margin-bottom:10px">Ceres Orbital Shipyard — "Almost every ship has flown at least once."</div>`;
+    for (const m of SHIP_MODELS) {
+      h += `<div class="card">
+        <h4>🛸 ${m.name}</h4>
+        <div class="muted" style="margin-bottom:6px">${m.desc}</div>
+        <div class="row"><span>Capacity</span><span>${m.pax} passengers</span></div>
+        <div class="row"><span>Speed</span><span>${m.speed} AU/day</span></div>
+        <div class="row"><span>Fuel burn</span><span>${m.fuelBurn} u/AU</span></div>
+        <div class="row"><span>Daily upkeep</span><span>${fmt(m.upkeep)}</span></div>
+        <div class="actions">
+          <button class="primary" onclick="buyShip('${m.id}')" ${P.cash < m.price ? "disabled" : ""}>Buy — ${fmt(m.price)}</button>
+        </div>
+      </div>`;
+    }
+  }
+
+  else if (activeTab === "contracts") {
+    h += `<div class="muted" style="margin-bottom:10px">One-off charter jobs. Assign an idle ship large enough for the passenger group; it will be busy for the flight duration, then paid.</div>`;
+    if (!G.contracts.length) h += `<div class="muted">No charters on the board right now. Check back soon.</div>`;
+    for (const c of G.contracts) {
+      const eligible = P.ships.filter(s => !s.charter && s.model.pax >= c.pax && s.condition > 5);
+      const opts = eligible.map(s => `<option value="${s.id}">${s.name} (${s.model.pax} pax)</option>`).join("");
+      h += `<div class="card">
+        <h4>📜 ${c.pax} passengers → ${planet(c.to).icon} ${planet(c.to).name}</h4>
+        <div class="row"><span>From</span><span>${planet(c.from).name}</span></div>
+        <div class="row"><span>Flight time</span><span>${c.days} day(s)</span></div>
+        <div class="row"><span>Reward</span><span style="color:var(--good)">${fmt(c.reward)}</span></div>
+        <div class="row"><span>Offer expires</span><span>${c.expires} day(s)</span></div>
+        <div class="actions">
+          ${eligible.length
+            ? `<select id="conShip${c.id}">${opts}</select>
+               <button class="primary" onclick="acceptContract(${c.id}, Number(document.getElementById('conShip${c.id}').value))">Accept</button>`
+            : `<span class="muted">No eligible idle ship (need ≥ ${c.pax} pax)</span>`}
+        </div>
+      </div>`;
+    }
+  }
+
+  else if (activeTab === "bank") {
+    h += `<div class="card">
+      <h4>🏦 Bank of Ceres</h4>
+      <div class="row"><span>Cash</span><span>${fmt(P.cash)}</span></div>
+      <div class="row"><span>Outstanding loan</span><span>${fmt(P.loan)}</span></div>
+      <div class="row"><span>Credit limit</span><span>${fmt(MAX_LOAN)}</span></div>
+      <div class="row"><span>Interest</span><span>${(LOAN_RATE * 100).toFixed(1)}% per day</span></div>
+      <div class="actions">
+        <button onclick="takeLoan(100000)">Borrow 100k</button>
+        <button onclick="takeLoan(250000)">Borrow 250k</button>
+        <button onclick="repayLoan(100000)" ${P.loan <= 0 ? "disabled" : ""}>Repay 100k</button>
+        <button onclick="repayLoan(${Math.floor(P.loan)})" ${P.loan <= 0 ? "disabled" : ""}>Repay all</button>
+      </div>
+    </div>
+    <div class="card">
+      <h4>📊 Yesterday's books</h4>
+      <div class="row"><span>Income</span><span style="color:var(--good)">+${fmt(P.incomeToday)}</span></div>
+      <div class="row"><span>Expenses</span><span style="color:var(--bad)">−${fmt(P.expensesToday)}</span></div>
+      <div class="row"><span>Net worth</span><span>${fmt(netWorth(P))}</span></div>
+      <div class="row"><span>Goal</span><span>${fmt(WIN_WORTH)}</span></div>
+    </div>`;
+  }
+
+  else if (activeTab === "rival") {
+    const R = G.rival, rc = char(R);
+    h += `<div class="card">
+      <h4>${rc.icon} ${rc.name} <span class="pill ${rc.id}">${rc.line}</span></h4>
+      <div class="row"><span>Estimated net worth</span><span>${fmt(netWorth(R))}</span></div>
+      <div class="row"><span>Fleet size</span><span>${R.ships.length} ship(s)</span></div>
+      <div class="row"><span>Routes</span><span>${R.routes.length}</span></div>
+      <div class="row"><span>Reputation</span><span>${Math.round(R.rep)}</span></div>
+    </div>`;
+    for (const r of R.routes) {
+      if (!routeShips(R, r.id).length) continue;
+      h += `<div class="card"><div class="row"><span>${planet(r.a).name} ↔ ${planet(r.b).name}</span><span>ticket ${fmt(r.price)}</span></div></div>`;
+    }
+    h += `<div class="card">
+      <h4>🕵️ Dirty tricks</h4>
+      <div class="muted" style="margin-bottom:8px">Hire a saboteur to damage a random rival ship. 55% success — but if caught, you pay an 80,000 ₡ fine and lose reputation.</div>
+      <div class="actions"><button class="danger" onclick="sabotage()" ${P.cash < 30000 ? "disabled" : ""}>💥 Sabotage — 30,000 ₡</button></div>
+    </div>`;
+  }
+
+  el.innerHTML = h;
+}
+
+function refreshUI() {
+  if (!G) return;
+  document.getElementById("uiDay").textContent = G.day;
+  const cashEl = document.getElementById("uiCash");
+  cashEl.textContent = fmt(G.player.cash);
+  cashEl.className = G.player.cash >= 0 ? "cash-good" : "cash-bad";
+  document.getElementById("uiWorth").textContent = fmt(netWorth(G.player));
+  document.getElementById("uiFuel").textContent = G.fuelPrice.toFixed(1) + " ₡";
+  document.getElementById("uiRep").textContent = Math.round(G.player.rep);
+  document.getElementById("uiRivalWorth").textContent = fmt(netWorth(G.rival));
+  renderTab();
+}
+
+/* =====================================================
+   MAP RENDERING
+===================================================== */
+const canvas = document.getElementById("map");
+const ctx = canvas.getContext("2d");
+let stars = [];
+
+function resizeMap() {
+  const wrap = document.getElementById("mapWrap");
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  stars = [];
+  for (let i = 0; i < 160; i++) {
+    stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.4 + 0.3, tw: Math.random() * Math.PI * 2 });
+  }
+}
+window.addEventListener("resize", resizeMap);
+
+function px(p) { return { x: p.x * canvas.width, y: p.y * canvas.height }; }
+
+function drawLoop(t) {
+  anim = t / 1000;
+  if (!G) return;
+  draw();
+  requestAnimationFrame(drawLoop);
+}
+
+function drawRouteLines(co, color) {
+  for (const r of co.routes) {
+    const ships = routeShips(co, r.id);
+    if (!ships.length && co.isAI) continue;
+    const a = px(planet(r.a)), b = px(planet(r.b));
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = ships.length ? 0.55 : 0.2;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash(ships.length ? [] : [5, 6]);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // animated ship dots
+    ships.forEach((s, i) => {
+      if (s.condition <= 0) return;
+      const period = (2 * distAU(r.a, r.b)) / s.model.speed * 4; // seconds per round trip on screen
+      let ph = ((anim / period) + i * 0.37 + s.id * 0.13) % 1;
+      const f = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+      const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+}
+
+function draw() {
+  ctx.fillStyle = "#05070f";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // stars
+  for (const s of stars) {
+    ctx.globalAlpha = 0.4 + 0.4 * Math.sin(anim * 1.5 + s.tw);
+    ctx.fillStyle = "#cdd8ff";
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  drawRouteLines(G.rival, char(G.rival).color);
+  drawRouteLines(G.player, char(G.player).color);
+
+  // planets
+  for (const p of PLANETS) {
+    const c = px(p);
+    const grad = ctx.createRadialGradient(c.x, c.y, 1, c.x, c.y, p.r * 2.4);
+    grad.addColorStop(0, p.color);
+    grad.addColorStop(1, "transparent");
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.arc(c.x, c.y, p.r * 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(c.x, c.y, p.r, 0, Math.PI * 2); ctx.fill();
+    if (selectedPlanet === p.id) {
+      ctx.strokeStyle = "#ffb347";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(c.x, c.y, p.r + 6 + Math.sin(anim * 5) * 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = "#d7e0f4";
+    ctx.font = "12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(p.name, c.x, c.y + p.r + 16);
+    ctx.fillStyle = "#8493b8";
+    ctx.font = "10px 'Segoe UI', sans-serif";
+    ctx.fillText("pop " + p.pop, c.x, c.y + p.r + 28);
+  }
+}
+
+canvas.addEventListener("click", e => {
+  if (!G) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let hit = null;
+  for (const p of PLANETS) {
+    const c = px(p);
+    if (Math.hypot(mx - c.x, my - c.y) < p.r + 12) { hit = p.id; break; }
+  }
+  if (hit === null) { selectedPlanet = null; return; }
+  if (selectedPlanet === null) {
+    selectedPlanet = hit;
+  } else if (selectedPlanet === hit) {
+    selectedPlanet = null;
+  } else {
+    openRoute(selectedPlanet, hit);
+    selectedPlanet = null;
+  }
+});
+
+// pause with space
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && G && e.target.tagName !== "INPUT") {
+    e.preventDefault();
+    setSpeed(speed === 0 ? 1 : 0);
+  }
+});
+</script>
+</body>
+</html>
